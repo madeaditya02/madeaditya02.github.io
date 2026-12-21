@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
+import { ProjectsManager } from "@/components/admin/projects-manager";
 import { getAdminSession } from "@/lib/auth";
+import { getAdminProjects } from "@/lib/admin-data";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminProjectsPage() {
   const session = await getAdminSession();
@@ -7,12 +11,7 @@ export default async function AdminProjectsPage() {
     redirect("/admin/login");
   }
 
-  return (
-    <main className="p-10">
-      <h1 className="text-[30px] font-bold leading-[1.3] text-heading">Projects</h1>
-      <p className="mt-2 text-[16px] leading-[1.5] text-body">
-        The projects manager will be added in the next step.
-      </p>
-    </main>
-  );
+  const projects = await getAdminProjects();
+
+  return <ProjectsManager projects={projects} />;
 }

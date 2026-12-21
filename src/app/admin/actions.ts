@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { profile, skills } from "@/db/schema";
+import { profile, projectImages, projects, skills } from "@/db/schema";
 import {
   clearAdminSession,
   createAdminSession,
@@ -44,6 +44,11 @@ function refreshProfile() {
 function refreshSkills() {
   revalidateTag("skills", "max");
   revalidatePath("/admin");
+}
+
+function refreshProjects() {
+  revalidateTag("projects", "max");
+  revalidatePath("/admin/projects");
 }
 
 async function rewriteSkillOrder(ids: string[]) {
@@ -251,4 +256,61 @@ export async function deleteSkillAction(skillId: string) {
   const remaining = await db.select().from(skills).orderBy(asc(skills.sortOrder));
   await rewriteSkillOrder(remaining.map((item) => item.id));
   refreshSkills();
+}
+
+async function rewriteProjectOrder(ids: string[]) {
+  for (const [index, id] of ids.entries()) {
+    await db
+      .update(projects)
+      .set({ sortOrder: -1 - index, updatedAt: new Date() })
+      .where(eq(projects.id, id));
+  }
+
+  for (const [index, id] of ids.entries()) {
+    await db
+      .update(projects)
+      .set({ sortOrder: index, updatedAt: new Date() })
+      .where(eq(projects.id, id));
+  }
+}
+
+export async function saveProjectOrderAction(ids: string[]): Promise<ActionState> {
+  await requireAdminSession();
+
+  const existing = await db.select({ id: projects.id }).from(projects);
+  const existingIds = new Set(existing.map((item) => item.id));
+
+  if (ids.length !== existing.length || ids.some((id) => !existingIds.has(id))) {
+    return { error: "Project order is out of date. Refresh and try again." };
+  }
+
+  await rewriteProjectOrder(ids);
+  refreshProjects();
+  return { success: "Project order saved." };
+}
+
+export async function deleteProjectAction(projectId: string): Promise<ActionState> {
+  await requireAdminSession();
+
+  const rows = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
+  const project = rows[0];
+  if (!project) {
+    return { error: "Project not found." };
+  }
+
+  const images = await db
+    .select()
+    .from(projectImages)
+    .where(eq(projectImages.projectId, projectId));
+
+  for (const image of images) {
+    await deleteImage(image.url);
+  }
+
+  await db.delete(projects).where(eq(projects.id, projectId));
+
+  const remaining = await db.select().from(projects).orderBy(asc(projects.sortOrder));
+  await rewriteProjectOrder(remaining.map((item) => item.id));
+  refreshProjects();
+  return { success: "Project deleted." };
 }
