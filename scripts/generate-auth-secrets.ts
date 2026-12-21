@@ -14,7 +14,7 @@ async function main() {
 
   console.log("Add these values to .env.local:\n");
   console.log(`SESSION_SECRET="${sessionSecret}"`);
-  console.log(`ADMIN_PASSWORD_HASH="${passwordHash}"`);
+  console.log(`ADMIN_PASSWORD_HASH="${passwordHash.replaceAll("$", "\\$")}"`);
 }
 
 main().catch((error) => {

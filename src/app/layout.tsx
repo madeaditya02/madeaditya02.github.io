@@ -22,7 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${nunito.variable} font-nunito antialiased`}>{children}</body>
+      <body suppressHydrationWarning className={`${nunito.variable} font-nunito antialiased`}>{children}</body>
     </html>
   );
 }

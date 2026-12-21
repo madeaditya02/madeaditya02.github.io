@@ -10,7 +10,7 @@ import {
 export { ADMIN_COOKIE_NAME };
 
 function getPasswordHash() {
-  const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+  const passwordHash = process.env.ADMIN_PASSWORD_HASH?.replaceAll("\\$", "$");
   if (!passwordHash) {
     throw new Error("ADMIN_PASSWORD_HASH is not set");
   }
