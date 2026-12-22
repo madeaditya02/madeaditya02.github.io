@@ -1,6 +1,9 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { ProjectForm } from "@/components/admin/project-form";
 import { getAdminSession } from "@/lib/auth";
+import { getAdminProject, getSkills } from "@/lib/admin-data";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminEditProjectPage({
   params,
@@ -12,20 +15,18 @@ export default async function AdminEditProjectPage({
     redirect("/admin/login");
   }
 
-  await params;
+  const { id } = await params;
+  const [project, skills] = await Promise.all([getAdminProject(id), getSkills()]);
+
+  if (!project) {
+    notFound();
+  }
 
   return (
-    <main className="flex flex-col gap-4 p-4 sm:p-6 lg:p-10">
-      <h1 className="text-[30px] font-bold leading-[1.25] text-heading">Edit project</h1>
-      <p className="text-[16px] leading-[1.6] text-body">
-        The project editor will be added in the next step.
-      </p>
-      <Link
-        href="/admin/projects"
-        className="w-fit rounded-md border border-border bg-surface px-4 py-2 text-[14px] font-medium text-heading hover:bg-surface-tertiary"
-      >
-        Back to projects
-      </Link>
-    </main>
+    <ProjectForm
+      mode="edit"
+      project={project}
+      skillNames={skills.map((skill) => skill.name)}
+    />
   );
 }

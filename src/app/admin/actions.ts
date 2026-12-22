@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { profile, projectImages, projects, skills } from "@/db/schema";
@@ -312,5 +312,250 @@ export async function deleteProjectAction(projectId: string): Promise<ActionStat
   const remaining = await db.select().from(projects).orderBy(asc(projects.sortOrder));
   await rewriteProjectOrder(remaining.map((item) => item.id));
   refreshProjects();
+  revalidatePath(`/admin/projects/${projectId}`);
   return { success: "Project deleted." };
+}
+
+const projectSchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().trim().min(1, "Project title is required"),
+  slug: z
+    .string()
+    .trim()
+    .min(1, "Slug is required")
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and hyphens"),
+  shortDescription: z.string().trim().min(1, "Short description is required"),
+  content: z.string().trim().min(1, "Content / Case Study is required"),
+  liveDemoUrl: z.string().trim(),
+  githubUrl: z.string().trim(),
+});
+
+const imageManifestSchema = z.array(
+  z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("existing"), url: z.string().min(1) }),
+    z.object({ kind: z.literal("new"), key: z.string().min(1) }),
+  ]),
+);
+
+function parseOptionalUrl(value: string, label: string) {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("invalid");
+    }
+    return value;
+  } catch {
+    throw new Error(`${label} must be a valid URL`);
+  }
+}
+
+function parseTechStack(raw: string) {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("Tech stack is invalid.");
+  }
+
+  const result = z.array(z.string().trim().min(1)).safeParse(parsed);
+  if (!result.success) {
+    throw new Error("Tech stack is invalid.");
+  }
+
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const item of result.data) {
+    const key = item.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(item);
+  }
+  return unique;
+}
+
+function parseImageManifest(raw: string) {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("Project images are invalid.");
+  }
+
+  const result = imageManifestSchema.safeParse(parsed);
+  if (!result.success) {
+    throw new Error("Project images are invalid.");
+  }
+  return result.data;
+}
+
+async function replaceProjectImages(projectId: string, urls: string[]) {
+  await db.delete(projectImages).where(eq(projectImages.projectId, projectId));
+
+  if (urls.length === 0) {
+    return;
+  }
+
+  await db.insert(projectImages).values(
+    urls.map((url, index) => ({
+      projectId,
+      url,
+      sortOrder: index,
+    })),
+  );
+}
+
+export async function saveProjectAction(formData: FormData): Promise<ActionState> {
+  await requireAdminSession();
+
+  const parsed = projectSchema.safeParse({
+    id: String(formData.get("id") ?? "").trim() || undefined,
+    title: formData.get("title"),
+    slug: formData.get("slug"),
+    shortDescription: formData.get("shortDescription"),
+    content: formData.get("content"),
+    liveDemoUrl: formData.get("liveDemoUrl") ?? "",
+    githubUrl: formData.get("githubUrl") ?? "",
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the form fields." };
+  }
+
+  let liveDemoUrl: string | null;
+  let githubUrl: string | null;
+  let techStack: string[];
+  let imageManifest: z.infer<typeof imageManifestSchema>;
+
+  try {
+    liveDemoUrl = parseOptionalUrl(parsed.data.liveDemoUrl, "Live Demo URL");
+    githubUrl = parseOptionalUrl(parsed.data.githubUrl, "GitHub Repository URL");
+    techStack = parseTechStack(String(formData.get("techStack") ?? "[]"));
+    imageManifest = parseImageManifest(String(formData.get("imageManifest") ?? "[]"));
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Check the form fields." };
+  }
+
+  const slugOwner = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(
+      parsed.data.id
+        ? and(eq(projects.slug, parsed.data.slug), ne(projects.id, parsed.data.id))
+        : eq(projects.slug, parsed.data.slug),
+    )
+    .limit(1);
+
+  if (slugOwner[0]) {
+    return { error: "That slug is already used by another project." };
+  }
+
+  const values = {
+    title: parsed.data.title,
+    slug: parsed.data.slug,
+    shortDescription: parsed.data.shortDescription,
+    content: parsed.data.content,
+    techStack,
+    liveDemoUrl,
+    githubUrl,
+    updatedAt: new Date(),
+  };
+
+  if (parsed.data.id) {
+    const existingRows = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.id, parsed.data.id))
+      .limit(1);
+    const existing = existingRows[0];
+    if (!existing) {
+      return { error: "Project not found." };
+    }
+
+    const currentImages = await db
+      .select()
+      .from(projectImages)
+      .where(eq(projectImages.projectId, existing.id));
+    const currentUrls = new Set(currentImages.map((image) => image.url));
+
+    const nextUrls: string[] = [];
+    for (const item of imageManifest) {
+      if (item.kind === "existing") {
+        if (!currentUrls.has(item.url)) {
+          return { error: "Project images are out of date. Refresh and try again." };
+        }
+        nextUrls.push(item.url);
+        continue;
+      }
+
+      const file = formData.get(`file:${item.key}`);
+      if (!(file instanceof File) || file.size === 0) {
+        return { error: "One of the new images is missing. Upload it again." };
+      }
+
+      try {
+        nextUrls.push(await uploadImage(file, "projects"));
+      } catch (error) {
+        return {
+          error: error instanceof Error ? error.message : "Could not upload images.",
+        };
+      }
+    }
+
+    await db.update(projects).set(values).where(eq(projects.id, existing.id));
+    await replaceProjectImages(existing.id, nextUrls);
+
+    const keptUrls = new Set(nextUrls);
+    for (const image of currentImages) {
+      if (!keptUrls.has(image.url)) {
+        await deleteImage(image.url);
+      }
+    }
+
+    refreshProjects();
+    revalidatePath(`/admin/projects/${existing.id}`);
+    return { success: "Project saved." };
+  }
+
+  const nextUrls: string[] = [];
+  for (const item of imageManifest) {
+    if (item.kind === "existing") {
+      return { error: "Project images are invalid." };
+    }
+
+    const file = formData.get(`file:${item.key}`);
+    if (!(file instanceof File) || file.size === 0) {
+      return { error: "One of the new images is missing. Upload it again." };
+    }
+
+    try {
+      nextUrls.push(await uploadImage(file, "projects"));
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error.message : "Could not upload images.",
+      };
+    }
+  }
+
+  const existingProjects = await db.select({ id: projects.id }).from(projects);
+  const [created] = await db
+    .insert(projects)
+    .values({
+      ...values,
+      sortOrder: existingProjects.length,
+    })
+    .returning({ id: projects.id });
+
+  if (!created) {
+    return { error: "Could not create the project." };
+  }
+
+  await replaceProjectImages(created.id, nextUrls);
+  refreshProjects();
+  redirect(`/admin/projects/${created.id}`);
 }

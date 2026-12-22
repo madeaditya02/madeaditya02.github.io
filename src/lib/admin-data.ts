@@ -7,12 +7,24 @@ import {
   skills,
   type Profile,
   type Project,
+  type ProjectImage,
   type Skill,
 } from "@/db/schema";
 
 export type AdminProject = Project & {
   coverUrl: string | null;
 };
+
+export type AdminProjectEditor = Project & {
+  images: Pick<ProjectImage, "id" | "url" | "sortOrder">[];
+};
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string) {
+  return UUID_PATTERN.test(value);
+}
 
 export async function getProfile(): Promise<Profile | null> {
   const rows = await db.select().from(profile).limit(1);
@@ -45,4 +57,28 @@ export async function getAdminProjects(): Promise<AdminProject[]> {
     ...project,
     coverUrl: coverByProjectId.get(project.id) ?? null,
   }));
+}
+
+export async function getAdminProject(id: string): Promise<AdminProjectEditor | null> {
+  if (!isUuid(id)) {
+    return null;
+  }
+
+  const rows = await db.select().from(projects).where(eq(projects.id, id)).limit(1);
+  const project = rows[0];
+  if (!project) {
+    return null;
+  }
+
+  const images = await db
+    .select({
+      id: projectImages.id,
+      url: projectImages.url,
+      sortOrder: projectImages.sortOrder,
+    })
+    .from(projectImages)
+    .where(eq(projectImages.projectId, id))
+    .orderBy(asc(projectImages.sortOrder));
+
+  return { ...project, images };
 }
