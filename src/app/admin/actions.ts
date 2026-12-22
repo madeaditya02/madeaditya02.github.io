@@ -5,7 +5,14 @@ import { redirect } from "next/navigation";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { profile, projectImages, projects, skills } from "@/db/schema";
+import {
+  experiencePhotos,
+  experiences,
+  profile,
+  projectImages,
+  projects,
+  skills,
+} from "@/db/schema";
 import {
   clearAdminSession,
   createAdminSession,
@@ -49,6 +56,16 @@ function refreshSkills() {
 function refreshProjects() {
   revalidateTag("projects", "max");
   revalidatePath("/admin/projects");
+}
+
+function refreshExperiences() {
+  revalidateTag("experiences", "max");
+  revalidatePath("/admin/experiences");
+}
+
+function refreshGallery() {
+  revalidateTag("gallery", "max");
+  revalidatePath("/admin/experiences");
 }
 
 async function rewriteSkillOrder(ids: string[]) {
@@ -558,4 +575,108 @@ export async function saveProjectAction(formData: FormData): Promise<ActionState
   await replaceProjectImages(created.id, nextUrls);
   refreshProjects();
   redirect(`/admin/projects/${created.id}`);
+}
+
+async function rewriteExperienceOrder(ids: string[]) {
+  for (const [index, id] of ids.entries()) {
+    await db
+      .update(experiences)
+      .set({ sortOrder: -1 - index, updatedAt: new Date() })
+      .where(eq(experiences.id, id));
+  }
+
+  for (const [index, id] of ids.entries()) {
+    await db
+      .update(experiences)
+      .set({ sortOrder: index, updatedAt: new Date() })
+      .where(eq(experiences.id, id));
+  }
+}
+
+async function rewriteGalleryOrder(ids: string[]) {
+  for (const [index, id] of ids.entries()) {
+    await db
+      .update(experiencePhotos)
+      .set({ galleryOrder: -1 - index })
+      .where(eq(experiencePhotos.id, id));
+  }
+
+  for (const [index, id] of ids.entries()) {
+    await db
+      .update(experiencePhotos)
+      .set({ galleryOrder: index })
+      .where(eq(experiencePhotos.id, id));
+  }
+}
+
+export async function saveExperienceOrderAction(ids: string[]): Promise<ActionState> {
+  await requireAdminSession();
+
+  const existing = await db.select({ id: experiences.id }).from(experiences);
+  const existingIds = new Set(existing.map((item) => item.id));
+
+  if (ids.length !== existing.length || ids.some((id) => !existingIds.has(id))) {
+    return { error: "Experience order is out of date. Refresh and try again." };
+  }
+
+  await rewriteExperienceOrder(ids);
+  refreshExperiences();
+  return { success: "Experience order saved." };
+}
+
+export async function deleteExperienceAction(experienceId: string): Promise<ActionState> {
+  await requireAdminSession();
+
+  const rows = await db
+    .select()
+    .from(experiences)
+    .where(eq(experiences.id, experienceId))
+    .limit(1);
+  const experience = rows[0];
+  if (!experience) {
+    return { error: "Experience not found." };
+  }
+
+  const photos = await db
+    .select()
+    .from(experiencePhotos)
+    .where(eq(experiencePhotos.experienceId, experienceId));
+
+  for (const photo of photos) {
+    await deleteImage(photo.url);
+  }
+
+  await db.delete(experiences).where(eq(experiences.id, experienceId));
+
+  const remainingExperiences = await db
+    .select()
+    .from(experiences)
+    .orderBy(asc(experiences.sortOrder));
+  await rewriteExperienceOrder(remainingExperiences.map((item) => item.id));
+
+  const remainingPhotos = await db
+    .select({ id: experiencePhotos.id })
+    .from(experiencePhotos)
+    .orderBy(asc(experiencePhotos.galleryOrder));
+  await rewriteGalleryOrder(remainingPhotos.map((item) => item.id));
+
+  refreshExperiences();
+  refreshGallery();
+  revalidatePath(`/admin/experiences/${experienceId}`);
+  return { success: "Experience deleted." };
+}
+
+export async function saveGalleryOrderAction(ids: string[]): Promise<ActionState> {
+  await requireAdminSession();
+
+  const existing = await db.select({ id: experiencePhotos.id }).from(experiencePhotos);
+  const existingIds = new Set(existing.map((item) => item.id));
+
+  if (ids.length !== existing.length || ids.some((id) => !existingIds.has(id))) {
+    return { error: "Gallery order is out of date. Refresh and try again." };
+  }
+
+  await rewriteGalleryOrder(ids);
+  refreshGallery();
+  return { success: "Gallery order saved." };
 }

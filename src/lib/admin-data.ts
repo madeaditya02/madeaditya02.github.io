@@ -1,10 +1,13 @@
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  experiencePhotos,
+  experiences,
   profile,
   projectImages,
   projects,
   skills,
+  type Experience,
   type Profile,
   type Project,
   type ProjectImage,
@@ -17,6 +20,18 @@ export type AdminProject = Project & {
 
 export type AdminProjectEditor = Project & {
   images: Pick<ProjectImage, "id" | "url" | "sortOrder">[];
+};
+
+export type AdminExperience = Experience & {
+  photoCount: number;
+};
+
+export type AdminGalleryPhoto = {
+  id: string;
+  url: string;
+  galleryOrder: number;
+  experienceId: string;
+  experienceRole: string;
 };
 
 const UUID_PATTERN =
@@ -81,4 +96,40 @@ export async function getAdminProject(id: string): Promise<AdminProjectEditor | 
     .orderBy(asc(projectImages.sortOrder));
 
   return { ...project, images };
+}
+
+export async function getAdminExperiences(): Promise<AdminExperience[]> {
+  const [experienceRows, photoRows] = await Promise.all([
+    db.select().from(experiences).orderBy(asc(experiences.sortOrder)),
+    db.select({ experienceId: experiencePhotos.experienceId }).from(experiencePhotos),
+  ]);
+
+  const photoCountByExperienceId = new Map<string, number>();
+  for (const photo of photoRows) {
+    photoCountByExperienceId.set(
+      photo.experienceId,
+      (photoCountByExperienceId.get(photo.experienceId) ?? 0) + 1,
+    );
+  }
+
+  return experienceRows.map((experience) => ({
+    ...experience,
+    photoCount: photoCountByExperienceId.get(experience.id) ?? 0,
+  }));
+}
+
+export async function getAdminGalleryPhotos(): Promise<AdminGalleryPhoto[]> {
+  const rows = await db
+    .select({
+      id: experiencePhotos.id,
+      url: experiencePhotos.url,
+      galleryOrder: experiencePhotos.galleryOrder,
+      experienceId: experiencePhotos.experienceId,
+      experienceRole: experiences.role,
+    })
+    .from(experiencePhotos)
+    .innerJoin(experiences, eq(experiencePhotos.experienceId, experiences.id))
+    .orderBy(asc(experiencePhotos.galleryOrder));
+
+  return rows;
 }

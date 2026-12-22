@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
+import { ExperiencesManager } from "@/components/admin/experiences-manager";
 import { getAdminSession } from "@/lib/auth";
+import { getAdminExperiences, getAdminGalleryPhotos } from "@/lib/admin-data";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminExperiencesPage() {
   const session = await getAdminSession();
@@ -7,12 +11,10 @@ export default async function AdminExperiencesPage() {
     redirect("/admin/login");
   }
 
-  return (
-    <main className="p-10">
-      <h1 className="text-[30px] font-bold leading-[1.3] text-heading">Experiences</h1>
-      <p className="mt-2 text-[16px] leading-[1.5] text-body">
-        The experiences manager will be added in the next step.
-      </p>
-    </main>
-  );
+  const [experiences, galleryPhotos] = await Promise.all([
+    getAdminExperiences(),
+    getAdminGalleryPhotos(),
+  ]);
+
+  return <ExperiencesManager experiences={experiences} galleryPhotos={galleryPhotos} />;
 }
