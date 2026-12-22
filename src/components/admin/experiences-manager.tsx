@@ -24,33 +24,9 @@ import {
   saveGalleryOrderAction,
 } from "@/app/admin/actions";
 import type { AdminExperience, AdminGalleryPhoto } from "@/lib/admin-data";
+import { formatExperienceRange } from "@/lib/experience-dates";
 
 const HOME_LIMIT = 4;
-
-function formatMonthYear(value: string) {
-  const [year, month] = value.split("-").map(Number);
-  return new Date(year, (month ?? 1) - 1, 1).toLocaleString("en-US", {
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function formatExperienceRange(
-  startDate: string,
-  endDate: string | null,
-  isOngoing: boolean,
-) {
-  const startLabel = formatMonthYear(startDate);
-  if (isOngoing) {
-    return `${startLabel} - Present`;
-  }
-  if (!endDate) {
-    return startLabel;
-  }
-
-  const endLabel = formatMonthYear(endDate);
-  return startLabel === endLabel ? startLabel : `${startLabel} - ${endLabel}`;
-}
 
 function photoCountLabel(count: number) {
   return `${count} ${count === 1 ? "photo" : "photos"}`;

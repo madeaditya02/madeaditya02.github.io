@@ -8,6 +8,7 @@ import {
   projects,
   skills,
   type Experience,
+  type ExperiencePhoto,
   type Profile,
   type Project,
   type ProjectImage,
@@ -32,6 +33,10 @@ export type AdminGalleryPhoto = {
   galleryOrder: number;
   experienceId: string;
   experienceRole: string;
+};
+
+export type AdminExperienceEditor = Experience & {
+  photos: Pick<ExperiencePhoto, "id" | "url" | "sortOrder" | "galleryOrder">[];
 };
 
 const UUID_PATTERN =
@@ -132,4 +137,31 @@ export async function getAdminGalleryPhotos(): Promise<AdminGalleryPhoto[]> {
     .orderBy(asc(experiencePhotos.galleryOrder));
 
   return rows;
+}
+
+export async function getAdminExperience(
+  id: string,
+): Promise<AdminExperienceEditor | null> {
+  if (!isUuid(id)) {
+    return null;
+  }
+
+  const rows = await db.select().from(experiences).where(eq(experiences.id, id)).limit(1);
+  const experience = rows[0];
+  if (!experience) {
+    return null;
+  }
+
+  const photos = await db
+    .select({
+      id: experiencePhotos.id,
+      url: experiencePhotos.url,
+      sortOrder: experiencePhotos.sortOrder,
+      galleryOrder: experiencePhotos.galleryOrder,
+    })
+    .from(experiencePhotos)
+    .where(eq(experiencePhotos.experienceId, id))
+    .orderBy(asc(experiencePhotos.sortOrder));
+
+  return { ...experience, photos };
 }

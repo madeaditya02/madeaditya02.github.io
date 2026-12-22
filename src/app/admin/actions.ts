@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -20,6 +20,7 @@ import {
   verifyAdminPassword,
 } from "@/lib/auth";
 import { getProfile } from "@/lib/admin-data";
+import { parseExperienceDate } from "@/lib/experience-dates";
 import { deleteImage, replaceImage, uploadImage } from "@/lib/blob";
 
 export type ActionState = {
@@ -679,4 +680,222 @@ export async function saveGalleryOrderAction(ids: string[]): Promise<ActionState
   await rewriteGalleryOrder(ids);
   refreshGallery();
   return { success: "Gallery order saved." };
+}
+
+const EXPERIENCE_CATEGORIES = ["Event", "Organization", "Work"] as const;
+
+const experienceSchema = z.object({
+  id: z.string().uuid().optional(),
+  role: z.string().trim().min(1, "Role / Title is required"),
+  category: z
+    .string()
+    .refine(
+      (value): value is (typeof EXPERIENCE_CATEGORIES)[number] =>
+        EXPERIENCE_CATEGORIES.includes(value as (typeof EXPERIENCE_CATEGORIES)[number]),
+      "Choose a category",
+    ),
+  organization: z.string().trim().min(1, "Organization is required"),
+  startDate: z.string().trim().min(1, "Start Date is required"),
+  endDate: z.string().trim(),
+  isOngoing: z.boolean(),
+  description: z.string().trim().min(1, "Description is required"),
+});
+
+const photoManifestSchema = z.array(
+  z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("existing"), id: z.string().uuid(), url: z.string().min(1) }),
+    z.object({ kind: z.literal("uploaded"), url: z.string().min(1) }),
+  ]),
+);
+
+
+function parsePhotoManifest(raw: string) {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("Experience photos are invalid.");
+  }
+
+  const result = photoManifestSchema.safeParse(parsed);
+  if (!result.success) {
+    throw new Error("Experience photos are invalid.");
+  }
+  return result.data;
+}
+
+async function nextGalleryOrder() {
+  const rows = await db
+    .select({ galleryOrder: experiencePhotos.galleryOrder })
+    .from(experiencePhotos)
+    .orderBy(desc(experiencePhotos.galleryOrder))
+    .limit(1);
+
+  return (rows[0]?.galleryOrder ?? -1) + 1;
+}
+
+async function replaceExperiencePhotos(
+  experienceId: string,
+  photos: { url: string; galleryOrder: number }[],
+) {
+  await db.delete(experiencePhotos).where(eq(experiencePhotos.experienceId, experienceId));
+
+  if (photos.length === 0) {
+    return;
+  }
+
+  await db.insert(experiencePhotos).values(
+    photos.map((photo, index) => ({
+      experienceId,
+      url: photo.url,
+      sortOrder: index,
+      galleryOrder: photo.galleryOrder,
+    })),
+  );
+}
+
+export async function saveExperienceAction(formData: FormData): Promise<ActionState> {
+  await requireAdminSession();
+
+  const parsed = experienceSchema.safeParse({
+    id: String(formData.get("id") ?? "").trim() || undefined,
+    role: formData.get("role"),
+    category: formData.get("category"),
+    organization: formData.get("organization"),
+    startDate: formData.get("startDate"),
+    endDate: formData.get("endDate") ?? "",
+    isOngoing: String(formData.get("isOngoing") ?? "") === "true",
+    description: formData.get("description"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the form fields." };
+  }
+
+  const startDate = parseExperienceDate(parsed.data.startDate);
+  if (!startDate) {
+    return { error: "Start Date is invalid." };
+  }
+
+  let endDate: string | null = null;
+  if (!parsed.data.isOngoing && parsed.data.endDate) {
+    endDate = parseExperienceDate(parsed.data.endDate);
+    if (!endDate) {
+      return { error: "End Date is invalid." };
+    }
+    if (endDate < startDate) {
+      return { error: "End Date must be after Start Date." };
+    }
+  } else if (!parsed.data.isOngoing) {
+    endDate = startDate;
+  }
+
+  let photoManifest: z.infer<typeof photoManifestSchema>;
+  try {
+    photoManifest = parsePhotoManifest(String(formData.get("photoManifest") ?? "[]"));
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Experience photos are invalid." };
+  }
+
+  const values = {
+    role: parsed.data.role,
+    category: parsed.data.category,
+    organization: parsed.data.organization,
+    startDate,
+    endDate,
+    isOngoing: parsed.data.isOngoing,
+    description: parsed.data.description,
+    updatedAt: new Date(),
+  };
+
+  if (parsed.data.id) {
+    const existingRows = await db
+      .select()
+      .from(experiences)
+      .where(eq(experiences.id, parsed.data.id))
+      .limit(1);
+    const existing = existingRows[0];
+    if (!existing) {
+      return { error: "Experience not found." };
+    }
+
+    const currentPhotos = await db
+      .select()
+      .from(experiencePhotos)
+      .where(eq(experiencePhotos.experienceId, existing.id));
+    const currentById = new Map(currentPhotos.map((photo) => [photo.id, photo]));
+
+    const nextPhotos: { url: string; galleryOrder: number }[] = [];
+    let galleryCursor = await nextGalleryOrder();
+
+    for (const item of photoManifest) {
+      if (item.kind === "existing") {
+        const current = currentById.get(item.id);
+        if (!current || current.url !== item.url) {
+          return { error: "Experience photos are out of date. Refresh and try again." };
+        }
+        nextPhotos.push({ url: current.url, galleryOrder: current.galleryOrder });
+        continue;
+      }
+
+      nextPhotos.push({ url: item.url, galleryOrder: galleryCursor });
+      galleryCursor += 1;
+    }
+
+    await db.update(experiences).set(values).where(eq(experiences.id, existing.id));
+    await replaceExperiencePhotos(existing.id, nextPhotos);
+
+    const keptUrls = new Set(nextPhotos.map((photo) => photo.url));
+    for (const photo of currentPhotos) {
+      if (!keptUrls.has(photo.url)) {
+        await deleteImage(photo.url);
+      }
+    }
+
+    const remainingPhotos = await db
+      .select({ id: experiencePhotos.id })
+      .from(experiencePhotos)
+      .orderBy(asc(experiencePhotos.galleryOrder));
+    await rewriteGalleryOrder(remainingPhotos.map((photo) => photo.id));
+
+    refreshExperiences();
+    refreshGallery();
+    redirect("/admin/experiences");
+  }
+
+  if (photoManifest.some((item) => item.kind === "existing")) {
+    return { error: "Experience photos are invalid." };
+  }
+
+  const existingExperiences = await db.select({ id: experiences.id }).from(experiences);
+  const [created] = await db
+    .insert(experiences)
+    .values({
+      ...values,
+      sortOrder: existingExperiences.length,
+    })
+    .returning({ id: experiences.id });
+
+  if (!created) {
+    return { error: "Could not create the experience." };
+  }
+
+  let galleryCursor = await nextGalleryOrder();
+  const nextPhotos = photoManifest.map((item) => {
+    const photo = { url: item.url, galleryOrder: galleryCursor };
+    galleryCursor += 1;
+    return photo;
+  });
+
+  try {
+    await replaceExperiencePhotos(created.id, nextPhotos);
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Could not save experience photos.",
+    };
+  }
+
+  refreshExperiences();
+  refreshGallery();
+  redirect("/admin/experiences");
 }
