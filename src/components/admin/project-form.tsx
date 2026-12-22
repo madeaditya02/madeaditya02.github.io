@@ -25,6 +25,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { LuChevronDown, LuChevronUp, LuGripVertical, LuX } from "react-icons/lu";
 import { deleteProjectAction, saveProjectAction } from "@/app/admin/actions";
 import type { AdminProjectEditor } from "@/lib/admin-data";
 
@@ -198,7 +199,7 @@ function TechStackInput({
               className="text-[12px] leading-none text-body hover:text-heading"
               aria-label={`Remove ${tag}`}
             >
-              ×
+              <LuX className="size-3" aria-hidden="true" />
             </button>
           </span>
         ))}
@@ -266,18 +267,12 @@ function SortableImageSlide({
     >
       <button
         type="button"
-        className="relative size-6 shrink-0 cursor-grab opacity-70 active:cursor-grabbing"
+        className="flex size-6 shrink-0 cursor-grab items-center justify-center text-[#545F73] opacity-70 active:cursor-grabbing"
         aria-label="Reorder image"
         {...attributes}
         {...listeners}
       >
-        <img
-          src="/icons/drag-handle.svg"
-          alt=""
-          width={9}
-          height={15}
-          className="absolute top-[4.5px] left-[7.5px]"
-        />
+        <LuGripVertical className="size-[15px]" aria-hidden="true" />
       </button>
       <div className="relative h-[88px] min-w-0 flex-1 overflow-hidden rounded-md border border-border bg-surface-tertiary">
         <img src={image.url} alt="" className="size-full object-cover" />
@@ -293,7 +288,7 @@ function SortableImageSlide({
         className="px-1.5 py-1 text-[16px] font-medium leading-[1.5] text-danger-text"
         aria-label="Remove image"
       >
-        ×
+        <LuX className="size-4" aria-hidden="true" />
       </button>
     </div>
   );
@@ -443,13 +438,7 @@ function ProjectImagesPanel({
           className="flex w-full items-center justify-center rounded-md px-2.5 py-1 disabled:opacity-40"
           aria-label="Previous images"
         >
-          <img
-            src="/icons/chevron-down.svg"
-            alt=""
-            width={24}
-            height={24}
-            className="rotate-180"
-          />
+          <LuChevronUp className="size-6 text-black" aria-hidden="true" />
         </button>
 
         {images.length === 0 ? (
@@ -490,7 +479,7 @@ function ProjectImagesPanel({
           className="flex w-full items-center justify-center rounded-md px-2.5 py-1 disabled:opacity-40"
           aria-label="Next images"
         >
-          <img src="/icons/chevron-down.svg" alt="" width={24} height={24} />
+          <LuChevronDown className="size-6 text-black" aria-hidden="true" />
         </button>
       </div>
 

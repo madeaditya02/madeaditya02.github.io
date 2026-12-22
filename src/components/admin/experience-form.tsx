@@ -24,6 +24,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { LuChevronDown, LuChevronUp, LuGripVertical, LuX } from "react-icons/lu";
 import { deleteExperienceAction, saveExperienceAction } from "@/app/admin/actions";
 import type { AdminExperienceEditor } from "@/lib/admin-data";
 import { toExperienceDateValue } from "@/lib/experience-dates";
@@ -118,18 +119,12 @@ function SortablePhotoSlide({
     >
       <button
         type="button"
-        className="relative size-6 shrink-0 cursor-grab opacity-70 active:cursor-grabbing"
+        className="flex size-6 shrink-0 cursor-grab items-center justify-center text-[#545F73] opacity-70 active:cursor-grabbing"
         aria-label="Reorder photo"
         {...attributes}
         {...listeners}
       >
-        <img
-          src="/icons/drag-handle.svg"
-          alt=""
-          width={9}
-          height={15}
-          className="absolute top-[4.5px] left-[7.5px]"
-        />
+        <LuGripVertical className="size-[15px]" aria-hidden="true" />
       </button>
       <div className="relative h-26 lg:h-32 min-w-0 flex-1 overflow-hidden rounded-md border border-border bg-surface-tertiary">
         <img src={photo.url} alt="" className="size-full object-cover" />
@@ -140,7 +135,7 @@ function SortablePhotoSlide({
         className="px-1.5 py-1 text-[16px] font-medium leading-[1.5] text-danger-text"
         aria-label="Remove photo"
       >
-        ×
+        <LuX className="size-4" aria-hidden="true" />
       </button>
     </div>
   );
@@ -302,13 +297,7 @@ function ExperiencePhotosPanel({
           className="flex w-full items-center justify-center rounded-md px-2.5 py-1 disabled:opacity-40"
           aria-label="Previous photos"
         >
-          <img
-            src="/icons/chevron-down.svg"
-            alt=""
-            width={24}
-            height={24}
-            className="rotate-180"
-          />
+          <LuChevronUp className="size-6 text-black" aria-hidden="true" />
         </button>
 
         {photos.length === 0 ? (
@@ -344,7 +333,7 @@ function ExperiencePhotosPanel({
           className="flex w-full items-center justify-center rounded-md px-2.5 py-1 disabled:opacity-40"
           aria-label="Next photos"
         >
-          <img src="/icons/chevron-down.svg" alt="" width={24} height={24} />
+          <LuChevronDown className="size-6 text-black" aria-hidden="true" />
         </button>
       </div>
 

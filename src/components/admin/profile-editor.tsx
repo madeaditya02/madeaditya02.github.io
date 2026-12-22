@@ -16,6 +16,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { LuGripVertical, LuX } from "react-icons/lu";
 import {
   addSkillAction,
   deleteSkillAction,
@@ -76,18 +77,12 @@ function SortableSkillCard({
       <div className="flex w-full items-center justify-between">
         <button
           type="button"
-          className="relative size-6 cursor-grab opacity-70 active:cursor-grabbing"
+          className="flex size-6 cursor-grab items-center justify-center text-[#545F73] opacity-70 active:cursor-grabbing"
           aria-label={`Reorder ${skill.name}`}
           {...attributes}
           {...listeners}
         >
-          <img
-            src="/icons/drag-handle.svg"
-            alt=""
-            width={9}
-            height={15}
-            className="absolute top-[4.5px] left-[7.5px]"
-          />
+          <LuGripVertical className="size-[15px]" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -95,7 +90,7 @@ function SortableSkillCard({
           className="text-[12px] font-medium leading-[1.5] text-border-strong hover:text-danger-text"
           aria-label={`Delete ${skill.name}`}
         >
-          ×
+          <LuX className="size-3" aria-hidden="true" />
         </button>
       </div>
       <div className="flex size-10 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-tertiary">

@@ -61,8 +61,79 @@
   --shadow-modal: 0 16px 40px rgb(11 28 48 / 0.16);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--color-surface);
   color: var(--color-body);
   font-family: var(--font-nunito);
+}
+
+nav .nav-links {
+  display: none;
+}
+
+nav.show .nav-links {
+  display: flex;
+}
+
+nav .nav-action {
+  display: none;
+}
+
+nav.show .nav-action {
+  display: block;
+}
+
+@media (min-width: 640px) {
+  nav .nav-links {
+    display: flex;
+  }
+
+  nav .nav-action {
+    display: block;
+  }
+}
+
+.waving-hand {
+  animation: waving-hand 1.2s ease-in-out 0.5s infinite;
+}
+
+.photo-profile {
+  animation: photo-float 1.5s ease-in-out 0.5s infinite alternate;
+}
+
+.experience-photo {
+  transition: transform 0.5s ease-in-out;
+}
+
+.experience-photo:hover {
+  transform: translateY(-60px);
+}
+
+@keyframes waving-hand {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(20deg);
+  }
+  50% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(20deg);
+  }
+}
+
+@keyframes photo-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-30px);
+  }
 }

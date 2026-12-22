@@ -17,6 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { LuGripVertical } from "react-icons/lu";
 import { deleteProjectAction, saveProjectOrderAction } from "@/app/admin/actions";
 import type { AdminProject } from "@/lib/admin-data";
 
@@ -75,18 +76,12 @@ function SortableProjectCard({
       <div className="order-3 flex items-center justify-between gap-2 md:contents">
         <button
           type="button"
-          className="relative size-6 shrink-0 cursor-grab opacity-70 active:cursor-grabbing md:order-1"
+          className="flex size-6 shrink-0 cursor-grab items-center justify-center text-[#545F73] opacity-70 active:cursor-grabbing md:order-1"
           aria-label={`Reorder ${project.title}`}
           {...attributes}
           {...listeners}
         >
-          <img
-            src="/icons/drag-handle.svg"
-            alt=""
-            width={9}
-            height={15}
-            className="absolute top-[4.5px] left-[7.5px]"
-          />
+          <LuGripVertical className="size-[15px]" aria-hidden="true" />
         </button>
         <div className="flex shrink-0 items-center gap-2 md:order-4">
           <Link

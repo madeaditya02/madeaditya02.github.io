@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { LuEye, LuEyeOff } from "react-icons/lu";
 import { loginAction, type ActionState } from "@/app/admin/actions";
 
 const initialState: ActionState = {};
@@ -37,16 +38,14 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           <button
             type="button"
             onClick={() => setShowPassword((value) => !value)}
-            className="relative size-5 shrink-0"
+            className="relative flex size-5 shrink-0 items-center justify-center text-[#545F73]"
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
-            <img
-              src="/icons/eye.svg"
-              alt=""
-              width={18.5}
-              height={12}
-              className="absolute inset-[23.75%_7.5%] h-[12px] w-[18.5px]"
-            />
+            {showPassword ? (
+              <LuEyeOff className="h-3 w-[18.5px]" aria-hidden="true" />
+            ) : (
+              <LuEye className="h-3 w-[18.5px]" aria-hidden="true" />
+            )}
           </button>
         </span>
       </label>

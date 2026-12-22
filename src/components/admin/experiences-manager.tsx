@@ -18,6 +18,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { LuGripVertical, LuX } from "react-icons/lu";
 import {
   deleteExperienceAction,
   saveExperienceOrderAction,
@@ -76,18 +77,12 @@ function SortableExperienceCard({
       <div className="flex items-center justify-between gap-2 md:contents">
         <button
           type="button"
-          className="relative size-6 shrink-0 cursor-grab opacity-70 active:cursor-grabbing md:order-first"
+          className="flex size-6 shrink-0 cursor-grab items-center justify-center text-[#545F73] opacity-70 active:cursor-grabbing md:order-first"
           aria-label={`Reorder ${experience.role}`}
           {...attributes}
           {...listeners}
         >
-          <img
-            src="/icons/drag-handle.svg"
-            alt=""
-            width={9}
-            height={15}
-            className="absolute top-[4.5px] left-[7.5px]"
-          />
+          <LuGripVertical className="size-[15px]" aria-hidden="true" />
         </button>
         <div className="flex shrink-0 items-center gap-2">
           <Link
@@ -127,18 +122,12 @@ function SortableGalleryPhoto({ photo }: { photo: AdminGalleryPhoto }) {
       <div className="flex items-start gap-2">
         <button
           type="button"
-          className="relative size-6 shrink-0 cursor-grab opacity-70 active:cursor-grabbing"
+          className="flex size-6 shrink-0 cursor-grab items-center justify-center text-[#545F73] opacity-70 active:cursor-grabbing"
           aria-label={`Reorder photo from ${photo.experienceRole}`}
           {...attributes}
           {...listeners}
         >
-          <img
-            src="/icons/drag-handle.svg"
-            alt=""
-            width={9}
-            height={15}
-            className="absolute top-[4.5px] left-[7.5px]"
-          />
+          <LuGripVertical className="size-[15px]" aria-hidden="true" />
         </button>
         <div className="h-[88px] min-w-0 flex-1 overflow-hidden rounded-md border border-border bg-surface-tertiary">
           <img src={photo.url} alt="" className="size-full object-cover" />
@@ -236,7 +225,7 @@ function GalleryModal({
             className="px-2 py-1 text-[20px] font-medium leading-[1.3] text-body"
             aria-label="Close"
           >
-            ×
+            <LuX className="size-5" aria-hidden="true" />
           </button>
         </div>
 

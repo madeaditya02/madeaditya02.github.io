@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LuMenu, LuX } from "react-icons/lu";
 import { logoutAction } from "@/app/admin/actions";
 
 const navItems = [
@@ -31,7 +32,7 @@ function SidebarContent({
             className="flex size-8 items-center justify-center rounded-md text-[20px] leading-none text-body hover:bg-surface-tertiary hover:text-heading"
             aria-label="Close menu"
           >
-            ×
+            <LuX className="size-5" aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -117,7 +118,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         aria-label="Open menu"
         aria-expanded={menuOpen}
       >
-        ☰
+        <LuMenu className="size-[18px]" aria-hidden="true" />
       </button>
 
       <div

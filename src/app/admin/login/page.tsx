@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LuArrowLeft } from "react-icons/lu";
 import { LoginForm } from "@/components/admin/login-form";
 import { getAdminSession } from "@/lib/auth";
 
@@ -30,7 +31,7 @@ export default async function AdminLoginPage({
         href="/"
         className="flex items-center justify-center gap-2.5 text-[14px] font-medium leading-[1.5] text-body hover:text-heading"
       >
-        <img src="/icons/back-arrow.svg" alt="" width={20} height={20} />
+        <LuArrowLeft className="size-5 text-[#545F73]" aria-hidden="true" />
         Back to portfolio
       </Link>
     </main>
