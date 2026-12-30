@@ -60,15 +60,20 @@ function SidebarContent({
         })}
       </nav>
       <div className="flex-1" />
-      <p className="text-[14px] leading-[1.6] text-body">Owner session</p>
-      <form action={logoutAction}>
-        <button
-          type="submit"
-          className="w-full rounded-md px-3 py-2.5 text-left text-[14px] font-medium leading-[1.4] text-body hover:bg-surface-tertiary hover:text-heading"
-        >
-          Sign out
-        </button>
-      </form>
+      <div className="flex flex-col gap-2">
+        <a href="/" className="text-sm leading-[1.6] w-full rounded-md px-3 py-2.5 text-body hover:bg-surface-tertiary hover:text-heading">
+          Public Site
+        </a>
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="w-full rounded-md px-3 py-2.5 text-left text-[14px] font-medium leading-[1.4] text-body hover:bg-surface-tertiary hover:text-heading"
+          >
+            Sign out
+          </button>
+        </form>
+      </div>
+      {/* <p className="text-[14px] leading-[1.6] text-body">Owner session</p> */}
     </>
   );
 }

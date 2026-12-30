@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -44,28 +44,35 @@ function emptyToNull(value: string) {
   return value.length > 0 ? value : null;
 }
 
+function refreshPublicCache(...tags: string[]) {
+  for (const tag of tags) {
+    updateTag(tag);
+  }
+  revalidatePath("/", "layout");
+}
+
 function refreshProfile() {
-  revalidateTag("profile", "max");
+  refreshPublicCache("profile");
   revalidatePath("/admin");
 }
 
 function refreshSkills() {
-  revalidateTag("skills", "max");
+  refreshPublicCache("skills");
   revalidatePath("/admin");
 }
 
 function refreshProjects() {
-  revalidateTag("projects", "max");
+  refreshPublicCache("projects");
   revalidatePath("/admin/projects");
 }
 
 function refreshExperiences() {
-  revalidateTag("experiences", "max");
+  refreshPublicCache("experiences");
   revalidatePath("/admin/experiences");
 }
 
 function refreshGallery() {
-  revalidateTag("gallery", "max");
+  refreshPublicCache("gallery");
   revalidatePath("/admin/experiences");
 }
 
