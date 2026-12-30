@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ExperiencePhotoGallery } from "@/components/public/ExperiencePhotoGallery";
 import { formatExperienceRange } from "@/lib/experience-dates";
 import type { PublicExperience } from "@/lib/public-data";
 
@@ -69,18 +70,10 @@ export function ExperiencesCatalog({ experiences }: { experiences: PublicExperie
                 )}
               </p>
               <p className="text-sm break-words text-body">{experience.description}</p>
-              {experience.photos.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {experience.photos.map((photo) => (
-                    <img
-                      key={photo.id}
-                      src={photo.url}
-                      alt=""
-                      className="w-20 h-16 rounded-lg border border-border object-cover"
-                    />
-                  ))}
-                </div>
-              ) : null}
+              <ExperiencePhotoGallery
+                photos={experience.photos}
+                experienceName={experience.role}
+              />
             </article>
           ))}
         </div>
