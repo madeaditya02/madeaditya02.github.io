@@ -398,7 +398,7 @@ export default async function HomePage() {
           <div className="col-span-12 justify-self-start text-body sm:col-span-6 lg:col-span-4 lg:justify-self-center">
             {profile?.email ? (
               <FadeIn>
-                <p className="mt-3 first:mt-0">
+                <p className="mt-0">
                   <a
                     href={`mailto:${profile.email}`}
                     className="inline-flex items-center gap-2 hover:text-primary"
@@ -411,7 +411,7 @@ export default async function HomePage() {
             ) : null}
             {profile?.phone ? (
               <FadeIn delay={0.1}>
-                <p className="mt-3 first:mt-0">
+                <p className="mt-3">
                   <a
                     href={`tel:${profile.phone}`}
                     className="inline-flex items-center gap-2 hover:text-primary"
@@ -424,7 +424,7 @@ export default async function HomePage() {
             ) : null}
             {profile?.linkedinName ? (
               <FadeIn delay={0.2}>
-                <p className="mt-3 first:mt-0">
+                <p className="mt-3">
                   {profile.linkedinUrl ? (
                     <a
                       href={profile.linkedinUrl}
