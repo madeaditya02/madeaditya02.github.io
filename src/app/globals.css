@@ -103,14 +103,6 @@ nav.show .nav-action {
   }
 }
 
-.waving-hand {
-  animation: waving-hand 1.2s ease-in-out 0.5s infinite;
-}
-
-.photo-profile {
-  animation: photo-float 1.5s ease-in-out 0.5s infinite alternate;
-}
-
 .scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -120,35 +112,8 @@ nav.show .nav-action {
   display: none;
 }
 
-.experience-photo {
-  transition: transform 0.5s ease-in-out;
-}
-
-.experience-photo:hover {
-  transform: translateY(-60px);
-}
-
-@keyframes waving-hand {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(20deg);
-  }
-  50% {
-    transform: rotate(-10deg);
-  }
-  75% {
-    transform: rotate(20deg);
-  }
-}
-
-@keyframes photo-float {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-30px);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

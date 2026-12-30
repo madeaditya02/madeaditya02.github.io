@@ -7,7 +7,7 @@ export default function NotFound() {
       <main className="mt-20 flex min-h-[60vh] flex-col items-center justify-center px-5 py-16 text-center">
         <p className="text-sm font-medium text-primary">404</p>
         <h1 className="mt-2 text-3xl font-bold text-heading">Page not found</h1>
-        <p className="mt-3 max-w-md text-body">
+        <p className="mt-3 max-w-96 text-body">
           The page you are looking for does not exist or may have been moved.
         </p>
         <Link
