@@ -62,7 +62,7 @@ export function PublicNavbar({ name }: { name: string }) {
       </h1>
       <button
         type="button"
-        className="mr-1 p-3 text-heading sm:hidden lg:mr-9"
+        className="mr-1 p-3 text-heading hover:text-primary sm:hidden lg:mr-9"
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
@@ -77,7 +77,9 @@ export function PublicNavbar({ name }: { name: string }) {
             <Link
               key={item.href}
               href={item.href}
-              className={active ? "font-medium text-primary" : "text-body hover:text-primary"}
+              className={`rounded-sm ${
+                active ? "font-medium text-primary" : "text-body hover:text-primary"
+              }`}
               aria-current={active ? "page" : undefined}
               onClick={() => {
                 setOpen(false);

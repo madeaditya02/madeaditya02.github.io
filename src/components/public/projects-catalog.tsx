@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { PublicProject } from "@/lib/public-data";
@@ -38,6 +39,7 @@ export function ProjectsCatalog({ projects }: { projects: PublicProject[] }) {
                   ? "border-primary bg-background-secondary text-primary"
                   : "border-border bg-white text-body hover:border-primary hover:text-primary"
               }`}
+              aria-pressed={active}
             >
               {tech}
             </button>
@@ -49,18 +51,23 @@ export function ProjectsCatalog({ projects }: { projects: PublicProject[] }) {
         <p className="text-sm text-body">No projects match this filter.</p>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleProjects.map((project) => (
+          {visibleProjects.map((project, index) => (
             <Link
               key={project.id}
               href={`/projects/${project.slug}`}
               className="flex flex-col gap-3 rounded-xl border border-card-stroke bg-white p-4 hover:border-primary"
             >
               {project.coverUrl ? (
-                <img
-                  src={project.coverUrl}
-                  alt=""
-                  className="h-[238px] w-full rounded-lg object-cover object-top"
-                />
+                <div className="relative h-[238px] w-full overflow-hidden rounded-lg">
+                  <Image
+                    src={project.coverUrl}
+                    alt={`${project.title} cover`}
+                    fill
+                    priority={index < 3}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover object-top"
+                  />
+                </div>
               ) : (
                 <div className="h-[238px] w-full rounded-lg border border-border bg-background-tertiary" />
               )}

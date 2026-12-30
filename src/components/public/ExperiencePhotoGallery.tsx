@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { ImageLightbox } from "@/components/public/ImageLightbox";
 
@@ -33,10 +34,16 @@ export function ExperiencePhotoGallery({
               setInitialIndex(index);
               setOpen(true);
             }}
-            className="cursor-zoom-in overflow-hidden rounded-lg border border-border"
+            className="relative h-16 w-20 cursor-zoom-in overflow-hidden rounded-lg border border-border"
             aria-label={`View photo ${index + 1} of ${photos.length} from ${experienceName}`}
           >
-            <img src={photo.url} alt="" className="h-16 w-20 object-cover" />
+            <Image
+              src={photo.url}
+              alt={`${experienceName} photo ${index + 1}`}
+              fill
+              sizes="80px"
+              className="object-cover"
+            />
           </button>
         ))}
       </div>

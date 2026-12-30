@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import { ProjectsCatalog } from "@/components/public/projects-catalog";
 import { PublicShell } from "@/components/public/public-shell";
 import { getPublicProjects } from "@/lib/public-data";
+import { createPageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "Projects",
   description: "Web applications, competition platforms, and full-stack projects I've built.",
-};
+  path: "/projects",
+});
 
 export default async function ProjectsPage() {
   const projects = await getPublicProjects();
 
   return (
     <PublicShell>
-      <main className="mt-10 lg:mt-20 px-5 py-10 sm:px-10 lg:px-20">
+      <main className="mt-20 overflow-x-hidden px-5 py-10 sm:px-10 lg:px-20">
         <div className="flex flex-col gap-6">
           <h1 className="text-3xl font-bold text-heading">Projects</h1>
           <p className="text-base text-body">

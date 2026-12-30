@@ -38,6 +38,7 @@ export function ExperiencesCatalog({ experiences }: { experiences: PublicExperie
                   ? "border-primary bg-background-secondary text-primary"
                   : "border-border bg-white text-body hover:border-primary hover:text-primary"
               }`}
+              aria-pressed={active}
             >
               {category}
             </button>

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { FaFacebook, FaGithub, FaInstagram, FaLinkedin, FaPaperPlane } from "react-icons/fa6";
 import { LuArrowDown, LuLayoutGrid, LuMail, LuPhone } from "react-icons/lu";
@@ -10,6 +12,19 @@ import {
   getPublicProfile,
   getPublicSkills,
 } from "@/lib/public-data";
+import { createPageMetadata, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+
+export const metadata: Metadata = {
+  ...createPageMetadata({
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    path: "/",
+    image: "/img/profile.webp",
+  }),
+  title: {
+    absolute: SITE_NAME,
+  },
+};
 
 const galleryLayouts = [
   "experience-photo relative z-0 aspect-[5/3] w-[80%] -rotate-4 overflow-hidden rounded-2xl border-4 border-white sm:w-1/4 lg:w-[80%]",
@@ -44,7 +59,7 @@ export default async function HomePage() {
 
   return (
     <PublicShell>
-      <main>
+      <main className="overflow-x-hidden">
         <section
           id="hero"
           className="hero mt-20 flex scroll-mt-20 flex-col-reverse gap-x-20 gap-y-6 px-5 pb-4 sm:flex-row sm:py-6 md:px-10 lg:px-24 lg:py-10"
@@ -87,9 +102,13 @@ export default async function HomePage() {
           </div>
           <div className="mx-auto w-6/12 sm:w-4/12 lg:w-6/12">
             {profile?.photoUrl ? (
-              <img
+              <Image
                 src={profile.photoUrl}
                 alt={displayName}
+                width={320}
+                height={320}
+                priority
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
                 className="photo-profile mx-auto h-auto w-80 max-w-full rounded-full border-4 border-white shadow-2xl"
               />
             ) : (
@@ -144,7 +163,14 @@ export default async function HomePage() {
               <article key={skill.id} className="col-span-4 text-center text-heading lg:col-span-3">
                 <div className="mx-auto mb-2 flex size-20 items-center justify-center rounded-xl bg-white">
                   {skill.iconUrl ? (
-                    <img src={skill.iconUrl} alt="" className="h-12 object-contain" />
+                    <Image
+                      src={skill.iconUrl}
+                      alt={skill.name}
+                      width={48}
+                      height={48}
+                      sizes="48px"
+                      className="h-12 w-auto object-contain"
+                    />
                   ) : null}
                 </div>
                 <p>{skill.name}</p>
@@ -168,11 +194,15 @@ export default async function HomePage() {
               >
                 <Link href={`/projects/${project.slug}`} className="block">
                   {project.coverUrl ? (
-                    <img
-                      src={project.coverUrl}
-                      alt=""
-                      className="h-40 w-full rounded object-cover object-top"
-                    />
+                    <div className="relative h-40 w-full overflow-hidden rounded">
+                      <Image
+                        src={project.coverUrl}
+                        alt={`${project.title} cover`}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover object-top"
+                      />
+                    </div>
                   ) : (
                     <div className="h-40 w-full rounded bg-background-tertiary" />
                   )}
@@ -263,10 +293,12 @@ export default async function HomePage() {
             <div className="relative mx-auto w-full items-center justify-center sm:flex lg:block lg:w-5/12">
               {galleryPhotos.map((photo, index) => (
                 <div key={photo.id} className={galleryLayouts[index] ?? galleryLayouts[0]}>
-                  <img
+                  <Image
                     src={photo.url}
-                    alt=""
-                    className="h-full w-full rounded-2xl object-cover"
+                    alt={`Experience gallery photo ${index + 1}`}
+                    fill
+                    sizes="(max-width: 640px) 80vw, (max-width: 1024px) 25vw, 20vw"
+                    className="rounded-2xl object-cover"
                   />
                 </div>
               ))}
@@ -288,19 +320,26 @@ export default async function HomePage() {
           <div className="col-span-12 justify-self-start text-body sm:col-span-6 lg:col-span-4 lg:justify-self-center">
             {profile?.email ? (
               <p className="mt-3 first:mt-0">
-                <a href={`mailto:${profile.email}`} className="inline-flex items-center gap-2 hover:text-primary">
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="inline-flex items-center gap-2 hover:text-primary"
+                >
                   <LuMail className="size-4" aria-hidden="true" />
                   {profile.email}
                 </a>
               </p>
             ) : null}
-            {profile?.phone ? 
-            <p className="mt-3 first:mt-0">
-              <a href={`tel:${profile.phone}`} className="inline-flex items-center gap-2 hover:text-primary">
-                <LuPhone className="size-4" aria-hidden="true" />
-                {profile.phone}
-              </a>
-            </p> : null}
+            {profile?.phone ? (
+              <p className="mt-3 first:mt-0">
+                <a
+                  href={`tel:${profile.phone}`}
+                  className="inline-flex items-center gap-2 hover:text-primary"
+                >
+                  <LuPhone className="size-4" aria-hidden="true" />
+                  {profile.phone}
+                </a>
+              </p>
+            ) : null}
             {profile?.linkedinName ? (
               <p className="mt-3 first:mt-0">
                 {profile.linkedinUrl ? (
@@ -309,7 +348,7 @@ export default async function HomePage() {
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 hover:text-primary"
-                    >
+                  >
                     <FaLinkedin className="size-4" aria-hidden="true" />
                     {profile.linkedinName}
                   </a>

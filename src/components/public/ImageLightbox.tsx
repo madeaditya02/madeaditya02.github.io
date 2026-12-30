@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LuChevronLeft, LuChevronRight, LuX } from "react-icons/lu";
 
@@ -185,12 +186,18 @@ export function ImageLightbox({
               className="flex h-full w-full shrink-0 snap-center items-center justify-center"
               onClick={onClose}
             >
-              <img
-                src={image.url}
-                alt={image.alt}
-                className="max-h-[85vh] w-full object-contain"
+              <div
+                className="relative h-[85vh] w-full"
                 onClick={(event) => event.stopPropagation()}
-              />
+              >
+                <Image
+                  src={image.url}
+                  alt={image.alt}
+                  fill
+                  sizes="100vw"
+                  className="object-contain"
+                />
+              </div>
             </div>
           ))}
         </div>

@@ -6,6 +6,7 @@ import { LuArrowLeft, LuExternalLink } from "react-icons/lu";
 import { ProjectImageCarousel } from "@/components/public/ProjectImageCarousel";
 import { PublicShell } from "@/components/public/public-shell";
 import { getPublicProjectBySlug } from "@/lib/public-data";
+import { createPageMetadata } from "@/lib/site";
 
 export async function generateMetadata({
   params,
@@ -19,10 +20,12 @@ export async function generateMetadata({
     return { title: "Project not found" };
   }
 
-  return {
+  return createPageMetadata({
     title: project.title,
     description: project.shortDescription,
-  };
+    path: `/projects/${project.slug}`,
+    image: project.images[0]?.url ?? null,
+  });
 }
 
 export default async function ProjectDetailPage({
