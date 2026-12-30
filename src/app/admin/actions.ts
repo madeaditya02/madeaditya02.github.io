@@ -682,7 +682,7 @@ export async function saveGalleryOrderAction(ids: string[]): Promise<ActionState
   return { success: "Gallery order saved." };
 }
 
-const EXPERIENCE_CATEGORIES = ["Event", "Organization", "Work"] as const;
+const EXPERIENCE_CATEGORIES = ["Event", "Organization", "Work", "Bootcamp"] as const;
 
 const experienceSchema = z.object({
   id: z.string().uuid().optional(),
