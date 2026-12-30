@@ -23,10 +23,6 @@ export default async function AdminEditProjectPage({
   }
 
   return (
-    <ProjectForm
-      mode="edit"
-      project={project}
-      skillNames={skills.map((skill) => skill.name)}
-    />
+    <ProjectForm mode="edit" project={project} skillNames={skills.map((skill) => skill.name)}/>
   );
 }

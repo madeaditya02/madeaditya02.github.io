@@ -31,7 +31,7 @@ import { toExperienceDateValue } from "@/lib/experience-dates";
 
 const VISIBLE_SLIDES = 2;
 const SLIDE_GAP_PX = 8;
-const CATEGORIES = ["Event", "Organization", "Work"] as const;
+const CATEGORIES = ["Event", "Organization", "Work", "Bootcamp"] as const;
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
